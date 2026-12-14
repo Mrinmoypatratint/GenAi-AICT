@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 2 Notes — How Language Tools Predict Words</title>
+<style>
+
+@page {
+    size: A4;
+    margin: 0;
+}
+* {
+    box-sizing: border-box;
+}
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF;
+    color: #111111;
+    font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.48;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+.page {
+    width: 210mm;
+    height: 296mm;
+    padding: 15mm 18mm 13mm 18mm;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+    background: #FFFFFF;
+}
+.page:last-child {
+    page-break-after: auto;
+}
+.page-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+.page-footer {
+    margin-top: auto;
+    padding-top: 6px;
+    border-top: 0.75px solid #CCCCCC;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    color: #555555;
+}
+
+/* Pure Black & White Typography */
+.kicker {
+    font-size: 8.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #444444;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+h1.cover-title {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 26pt;
+    font-weight: normal;
+    color: #111111;
+    margin: 0 0 8px 0;
+    line-height: 1.15;
+}
+h1.sec-title {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 16.5pt;
+    font-weight: normal;
+    color: #111111;
+    margin: 0 0 8px 0;
+    padding-bottom: 5px;
+    border-bottom: 1.5px solid #111111;
+}
+h2.sub-head {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 12pt;
+    font-weight: bold;
+    color: #111111;
+    margin: 12px 0 5px 0;
+}
+p {
+    margin: 0 0 8px 0;
+    color: #1A1A1A;
+}
+ul, ol {
+    margin: 4px 0 9px 0;
+    padding-left: 20px;
+}
+li {
+    margin-bottom: 5px;
+}
+
+/* Pure B&W Callouts & Tables */
+.bw-box {
+    border: 1px solid #222222;
+    padding: 10px 13px;
+    margin: 8px 0 10px 0;
+    background: #FFFFFF;
+}
+.bw-tint {
+    border: 0.75px solid #BBBBBB;
+    border-left: 3px solid #111111;
+    padding: 9px 12px;
+    margin: 8px 0 10px 0;
+    background: #F6F6F6;
+}
+.box-label {
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #111111;
+    margin-bottom: 4px;
+}
+table.bw-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 10px 0;
+}
+table.bw-table th, table.bw-table td {
+    border: 0.75px solid #CCCCCC;
+    padding: 6px 8px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 9.6pt;
+}
+table.bw-table th {
+    background: #F2F2F2;
+    color: #111111;
+    font-weight: 700;
+    border-bottom: 1.25px solid #222222;
+}
+pre.bw-code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 9.2pt;
+    line-height: 1.4;
+    background: #F4F4F4;
+    border: 0.75px solid #BDBDBD;
+    border-left: 3px solid #111111;
+    padding: 9px 12px;
+    margin: 7px 0 9px 0;
+    color: #111111;
+    white-space: pre-wrap;
+}
+.diagram-wrap {
+    margin: 9px 0 11px 0;
+    padding: 8px;
+    border: 0.75px solid #CCCCCC;
+    background: #FFFFFF;
+    text-align: center;
+}
+.diagram-cap {
+    font-size: 8.8pt;
+    color: #444444;
+    margin-top: 5px;
+    font-style: italic;
+}
+.toc-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 0.75px dotted #CCCCCC;
+    padding: 4px 0;
+    font-size: 9.8pt;
+}
+.write-line {
+    border-bottom: 0.75px solid #BBBBBB;
+    height: 22px;
+    margin-bottom: 4px;
+}
+
+@keyframes pulseFlow {
+    0%, 100% { opacity: 1; transform: translateX(0px); }
+    50% { opacity: 0.55; transform: translateX(4px); }
+}
+@keyframes softGlow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.72; }
+}
+.anim-arrow {
+    animation: pulseFlow 2s ease-in-out infinite;
+}
+.anim-step {
+    animation: softGlow 2.8s ease-in-out infinite;
+}
+@media print {
+    .anim-arrow, .anim-step {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+</style>
+</head>
+<body>
+
+    <div class="page">
+        <div class="page-body">
+            
+        <div style="margin-top:12mm; border-top:2px solid #111111; padding-top:14px;">
+            <div class="kicker">AICT GenAi · Complete Beginner Study Notes</div>
+            <h1 class="cover-title">Day 2: How Language Tools Predict Words</h1>
+            <p style="font-size:11.5pt; color:#333333; margin-bottom:14px;">Plain-English notes, colored diagrams, real-life analogies, Python Colab walkthrough, and practice assignment.</p>
+        </div>
+        <div class="bw-tint" style="margin-bottom:14px;">
+            <strong>Course:</strong> Generative AI for Complete Beginners &nbsp;|&nbsp;
+            <strong>Instructor:</strong> Mrinmoy Patra &nbsp;|&nbsp;
+            <strong>Date:</strong> 11 December 2026 &nbsp;|&nbsp;
+            <strong>Mode:</strong> Online
+        </div>
+        <h2 class="sub-head">What Is Inside This Booklet</h2>
+        <div class="toc-row"><span>1. Quick Recap &amp; Today's Main Question</span><span>Page 2</span></div>
+        <div class="toc-row"><span>2. The Word-Guessing Game (Colored Diagram)</span><span>Page 3</span></div>
+        <div class="toc-row"><span>3. Building a Sentence One Word at a Time</span><span>Page 4</span></div>
+        <div class="toc-row"><span>4. Guessing With Odds (Bar Chart Diagram)</span><span>Page 5</span></div>
+        <div class="toc-row"><span>5. Why Asking Twice Gives Different Wording</span><span>Page 6</span></div>
+        <div class="toc-row"><span>6. Why It Sounds Confident Even When Wrong</span><span>Page 7</span></div>
+        <div class="toc-row"><span>7. Chat Memory: The "Working Desk" Analogy</span><span>Page 8</span></div>
+        <div class="toc-row"><span>8. What Happens When a Chat Gets Too Long</span><span>Page 9</span></div>
+        <div class="toc-row"><span>9. Good Habit: When to Click "New Chat"</span><span>Page 10</span></div>
+        <div class="toc-row"><span>10. Context Steering Lab Explained (3 Steps)</span><span>Page 11</span></div>
+        <div class="toc-row"><span>11. Python Lab: Dictionaries { } in Plain Words</span><span>Page 12</span></div>
+        <div class="toc-row"><span>12. Python Lab: random.choice() &amp; Loops</span><span>Page 13</span></div>
+        <div class="toc-row"><span>13. Line-by-Line Guide to Today's Python Code</span><span>Page 14</span></div>
+        <div class="toc-row"><span>14. Quick Glossary &amp; Main Takeaways</span><span>Page 15</span></div>
+        <div class="toc-row"><span>15. Day 2 Assignment: Questions &amp; Context Test</span><span>Page 16</span></div>
+        <div class="toc-row"><span>16. Day 2 Coding Assignment (6 Python Tasks)</span><span>Page 17</span></div>
+
+        <div class="bw-box" style="margin-top:auto;">
+            <div class="box-label">Note for Students</div>
+            <p style="margin:0;">Open <strong>Day_02_Notes.html</strong> in any browser to see gentle animated steps in the diagrams, or print <strong>Day_02_Notes.pdf</strong> to read and complete the assignment on paper.</p>
+        </div>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Cover & Contents</span>
+            <span>Page 1 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 1 · Starting Day 2</div>
+        <h1 class="sec-title">Quick Recap &amp; Today's Big Question</h1>
+        <p>On Day 1, we learned that AI does not follow rigid <code>if / else</code> rules—it learns patterns from millions of examples. We also saw that chatbots can write polite, smooth answers that are still wrong on local facts.</p>
+
+        <div class="bw-box">
+            <div class="box-label">Today's Big Question</div>
+            <p style="margin:0; font-size:11.5pt;"><strong>When you type a prompt into a chat tool, how does it actually decide what words to write back?</strong></p>
+        </div>
+
+        <h2 class="sub-head">Does It Plan the Whole Essay First?</h2>
+        <p>When a human writes a letter, we usually think of the main point first, plan three paragraphs in our head, and then write them down.</p>
+        <p>A language model does <strong>not</strong> think ahead like that. Instead, it writes <strong>one word (or small word piece) at a time</strong>—constantly asking itself: <em>"Based on everything written so far, what word usually comes next?"</em></p>
+
+        <h2 class="sub-head">Real-Life Analogy: Phone Keyboard Autocomplete</h2>
+        <p>Have you ever typed <em>"See you..."</em> on your phone and seen three suggested words appear above the keyboard: <code>tomorrow</code>, <code>soon</code>, <code>later</code>? A large language model is that exact same idea, scaled up across billions of pages of reading.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Recap & Big Question</span>
+            <span>Page 2 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 2 · Classroom Game</div>
+        <h1 class="sec-title">The Word-Guessing Game</h1>
+        <p>Suppose someone says half a sentence and stops: <em>"After school, I put down my bag and..."</em> Even without knowing the rest of the story, your brain immediately narrows down sensible next words.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 215" width="100%" height="200" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="72" width="250" height="72" rx="6" fill="#2B5B84"/>
+                <text x="145" y="102" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold" font-family="Georgia, serif">"After school, I put down</text>
+                <text x="145" y="122" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold" font-family="Georgia, serif">my bag and _____"</text>
+
+                <polygon class="anim-arrow" points="285,102 315,102 315,94 333,108 315,122 315,114 285,114" fill="#2B5B84"/>
+
+                <rect x="350" y="14" width="265" height="40" rx="5" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.6"/>
+                <text x="370" y="39" fill="#255239" font-size="14" font-weight="bold" font-family="Georgia, serif">"ate"</text>
+                <text x="595" y="39" text-anchor="end" fill="#444444" font-size="12" font-family="Calibri, sans-serif">Very natural</text>
+
+                <rect x="350" y="64" width="265" height="40" rx="5" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.6"/>
+                <text x="370" y="89" fill="#255239" font-size="14" font-weight="bold" font-family="Georgia, serif">"slept"</text>
+                <text x="595" y="89" text-anchor="end" fill="#444444" font-size="12" font-family="Calibri, sans-serif">Very natural</text>
+
+                <rect x="350" y="114" width="265" height="40" rx="5" fill="#FDF4E7" stroke="#C68B2C" stroke-width="1.6"/>
+                <text x="370" y="139" fill="#7D5413" font-size="14" font-weight="bold" font-family="Georgia, serif">"opened"</text>
+                <text x="595" y="139" text-anchor="end" fill="#444444" font-size="12" font-family="Calibri, sans-serif">Fits well</text>
+
+                <rect x="350" y="164" width="265" height="40" rx="5" fill="#FBEEEC" stroke="#B85042" stroke-width="1.6"/>
+                <text x="370" y="189" fill="#7A3026" font-size="14" font-weight="bold" font-family="Georgia, serif">"elephant"</text>
+                <text x="595" y="189" text-anchor="end" fill="#7A3026" font-size="12" font-family="Calibri, sans-serif">Does not fit</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.1: A language model scores which words fit naturally and ignores words that do not.</div>
+        </div>
+
+        <h2 class="sub-head">Why Is There More Than One Right Answer?</h2>
+        <p>Notice that <em>ate</em>, <em>slept</em>, and <em>opened</em> all make total sense. A language model does not look for one single "correct" word—it keeps a list of top candidates that fit the situation.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Word-Guessing Game</span>
+            <span>Page 3 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 3 · Step-by-Step Generation</div>
+        <h1 class="sec-title">Building a Sentence One Word at a Time</h1>
+        <p>Every time the model picks a word, it adds that word to the end of the text, reads the whole updated line again, and picks the next word. This loop repeats very fast until a full paragraph is finished.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 220" width="100%" height="205" xmlns="http://www.w3.org/2000/svg">
+                <rect class="anim-step" x="20" y="15" width="115" height="38" rx="5" fill="#2B5B84"/>
+                <text x="77" y="39" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">Start</text>
+                <rect x="155" y="15" width="465" height="38" rx="5" fill="#EBF3F9" stroke="#2B5B84" stroke-width="1.4"/>
+                <text x="175" y="39" fill="#1E3F5C" font-size="15" font-family="Georgia, serif">"The sky"</text>
+
+                <rect class="anim-step" x="20" y="68" width="115" height="38" rx="5" fill="#3B7A57"/>
+                <text x="77" y="92" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">Guess 1</text>
+                <rect x="155" y="68" width="465" height="38" rx="5" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.4"/>
+                <text x="175" y="92" fill="#255239" font-size="15" font-family="Georgia, serif">"The sky <tspan font-weight="bold" text-decoration="underline">is</tspan>"</text>
+
+                <rect class="anim-step" x="20" y="121" width="115" height="38" rx="5" fill="#C68B2C"/>
+                <text x="77" y="145" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">Guess 2</text>
+                <rect x="155" y="121" width="465" height="38" rx="5" fill="#FDF4E7" stroke="#C68B2C" stroke-width="1.4"/>
+                <text x="175" y="145" fill="#7D5413" font-size="15" font-family="Georgia, serif">"The sky is <tspan font-weight="bold" text-decoration="underline">clear</tspan>"</text>
+
+                <rect class="anim-step" x="20" y="174" width="115" height="38" rx="5" fill="#444444"/>
+                <text x="77" y="198" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">Guess 3</text>
+                <rect x="155" y="174" width="465" height="38" rx="5" fill="#F4F4F4" stroke="#444444" stroke-width="1.4"/>
+                <text x="175" y="198" fill="#111111" font-size="15" font-family="Georgia, serif">"The sky is clear <tspan font-weight="bold" text-decoration="underline">today.</tspan>"</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.2: Each new word becomes part of the input for guessing the very next word.</div>
+        </div>
+
+        <h2 class="sub-head">Why Do Answers Stream Word by Word on Screen?</h2>
+        <p>When you see words appearing one after another in ChatGPT or Gemini, you are literally watching this loop happen live in real time.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · One Word at a Time</span>
+            <span>Page 4 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 4 · How It Picks</div>
+        <h1 class="sec-title">Guessing With Odds (Without Heavy Math)</h1>
+        <p>When a model reads <em>"In monsoon season, heavy rain _____"</em>, it assigns a score (chance) to thousands of possible next words based on what it saw during training.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 185" width="100%" height="170" xmlns="http://www.w3.org/2000/svg">
+                <text x="20" y="25" fill="#111111" font-size="13.5" font-weight="bold" font-family="Georgia, serif">Next-word chances after "heavy rain _____":</text>
+
+                <text x="20" y="60" fill="#222222" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">falls</text>
+                <rect x="110" y="45" width="320" height="22" rx="3" fill="#2B5B84"/>
+                <text x="440" y="61" fill="#1E3F5C" font-size="12.5" font-weight="bold" font-family="Calibri, sans-serif">45% (most likely)</text>
+
+                <text x="20" y="95" fill="#222222" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">stops</text>
+                <rect x="110" y="80" width="180" height="22" rx="3" fill="#3B7A57"/>
+                <text x="300" y="96" fill="#255239" font-size="12.5" font-weight="bold" font-family="Calibri, sans-serif">25%</text>
+
+                <text x="20" y="130" fill="#222222" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">floods</text>
+                <rect x="110" y="115" width="110" height="22" rx="3" fill="#C68B2C"/>
+                <text x="230" y="131" fill="#7D5413" font-size="12.5" font-weight="bold" font-family="Calibri, sans-serif">15%</text>
+
+                <text x="20" y="165" fill="#777777" font-size="13" font-family="Calibri, sans-serif">purple</text>
+                <rect x="110" y="150" width="6" height="22" rx="2" fill="#B85042"/>
+                <text x="126" y="166" fill="#7A3026" font-size="12" font-family="Calibri, sans-serif">0.01% (ignored)</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.3: Top-scoring words stay in the pool; nonsense words drop to near zero.</div>
+        </div>
+
+        <p>Instead of always picking the #1 word robotically, the tool picks randomly among the top natural choices (like <code>falls</code>, <code>stops</code>, or <code>floods</code>). That small randomness keeps writing fresh and varied.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Guessing With Odds</span>
+            <span>Page 5 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 5 · Variation</div>
+        <h1 class="sec-title">Why Asking Twice Gives Different Wording</h1>
+        <p>If two students in our class type the exact same prompt into ChatGPT or Gemini, they will get two slightly different replies. Even if <em>you</em> ask the same question twice in two new chats, the wording changes.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 165" width="100%" height="150" xmlns="http://www.w3.org/2000/svg">
+                <rect x="15" y="42" width="185" height="80" rx="6" fill="#2B5B84"/>
+                <text x="107" y="75" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold" font-family="Georgia, serif">Same Prompt:</text>
+                <text x="107" y="97" text-anchor="middle" fill="#D9E8F5" font-size="12.5" font-family="Calibri, sans-serif">"Write 2 lines on rain"</text>
+
+                <polygon class="anim-arrow" points="212,76 238,76 238,68 254,82 238,96 238,88 212,88" fill="#2B5B84"/>
+
+                <rect x="265" y="18" width="355" height="56" rx="5" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.5"/>
+                <text x="282" y="41" fill="#255239" font-size="12" font-weight="bold" font-family="Calibri, sans-serif">Run 1:</text>
+                <text x="282" y="60" fill="#222222" font-size="12.5" font-style="italic" font-family="Calibri, sans-serif">"Soft drops fall from gray clouds onto quiet streets."</text>
+
+                <rect x="265" y="92" width="355" height="56" rx="5" fill="#FDF4E7" stroke="#C68B2C" stroke-width="1.5"/>
+                <text x="282" y="115" fill="#7D5413" font-size="12" font-weight="bold" font-family="Calibri, sans-serif">Run 2:</text>
+                <text x="282" y="134" fill="#222222" font-size="12.5" font-style="italic" font-family="Calibri, sans-serif">"Cool rain taps the window and wakes the dry earth."</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.4: Slight randomness picks different valid word paths on each run.</div>
+        </div>
+
+        <h2 class="sub-head">Why Is This Useful?</h2>
+        <p>If you do not like the first draft of an email or explanation, you can click <strong>Regenerate</strong> or ask <em>"Give me 3 other options"</em> and get genuinely fresh versions instead of the same answer repeated.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Why Answers Vary</span>
+            <span>Page 6 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 6 · Critical Limit</div>
+        <h1 class="sec-title">Why It Sounds Confident Even When Wrong</h1>
+        <p>This is one of the most important lessons in the whole course: <strong>a language model is trained to produce fluent, natural-sounding sentences—not verified truth.</strong></p>
+
+        <h2 class="sub-head">Real-Life Analogy: An Actor Reading Smoothly</h2>
+        <div class="bw-tint">
+            <p style="margin:0;">Imagine a talented stage actor reading a script about heart surgery. Their voice sounds calm, clear, and authoritative—yet they are not a doctor. If a line in the script has a wrong medicine dose, the actor still reads it smoothly without blinking. A language model works the same way.</p>
+        </div>
+
+        <h2 class="sub-head">What Happens When It Does Not Know?</h2>
+        <p>Suppose you ask about a small book published last month. Instead of stopping and saying <em>"I have never seen that book,"</em> the model sees the pattern of a book review and predicts plausible-sounding chapter names, quotes, and dates.</p>
+        <p>We will practice catching these made-up facts ("hallucinations") on Day 4. For now, remember: <strong>good grammar does not prove a fact is true.</strong></p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Confident Mistakes</span>
+            <span>Page 7 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 7 · Chat Memory (Context)</div>
+        <h1 class="sec-title">How Much Does One Chat Remember?</h1>
+        <p>Every time you send a reply inside an open chat, the tool re-reads your conversation from the top so it knows what you are talking about. People call this working space the <strong>context window</strong>.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 185" width="100%" height="170" xmlns="http://www.w3.org/2000/svg">
+                <rect x="20" y="25" width="150" height="135" rx="6" fill="#FBEEEC" stroke="#B85042" stroke-width="1.5"/>
+                <text x="95" y="55" text-anchor="middle" fill="#7A3026" font-size="13" font-weight="bold" font-family="Georgia, serif">Old Messages</text>
+                <text x="95" y="88" text-anchor="middle" fill="#444444" font-size="12" font-family="Calibri, sans-serif">Slip off the edge</text>
+                <text x="95" y="106" text-anchor="middle" fill="#444444" font-size="12" font-family="Calibri, sans-serif">when the chat gets</text>
+                <text x="95" y="124" text-anchor="middle" fill="#444444" font-size="12" font-family="Calibri, sans-serif">very long</text>
+
+                <rect x="190" y="25" width="430" height="135" rx="6" fill="#EBF3F9" stroke="#2B5B84" stroke-width="2"/>
+                <rect x="190" y="25" width="430" height="34" rx="4" fill="#2B5B84"/>
+                <text x="405" y="47" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" font-family="Calibri, sans-serif">THE WORKING DESK (CONTEXT WINDOW)</text>
+                <text x="405" y="88" text-anchor="middle" fill="#1E3F5C" font-size="14" font-weight="bold" font-family="Calibri, sans-serif">Your recent prompts + AI replies + Current topic</text>
+                <text x="405" y="118" text-anchor="middle" fill="#222222" font-size="12.5" font-family="Calibri, sans-serif">Everything currently on the desk shapes the next word predicted.</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.5: A chat thread works like a desk—it holds many pages, not infinite pages.</div>
+        </div>
+
+        <h2 class="sub-head">Why Follow-Up Questions Work</h2>
+        <p>Because earlier messages are still sitting on the desk, you can type <em>"Make that shorter"</em> without repeating the whole topic. The tool reads the desk and knows what "that" refers to.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · The Working Desk</span>
+            <span>Page 8 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 8 · Context Limits</div>
+        <h1 class="sec-title">What Happens When a Chat Gets Too Long</h1>
+        <p>Beginners often wonder why a chatbot suddenly forgets an instruction they gave 40 messages ago. Here is what happens on the "working desk":</p>
+
+        <div class="bw-box">
+            <div class="box-label">Step-by-Step Drift</div>
+            <ol style="margin-bottom:0;">
+                <li><strong>Message 1:</strong> You tell the chat: <em>"Always reply in 3 short bullet points."</em> (On the desk.)</li>
+                <li><strong>Messages 2–25:</strong> You ask 20 different questions and paste long paragraphs.</li>
+                <li><strong>Message 35:</strong> The desk is full. Message 1 slides off the edge to make room for new messages.</li>
+                <li><strong>Result:</strong> The chatbot goes back to writing long 4-paragraph replies—it did not "disobey" you; Message 1 is simply no longer on the desk.</li>
+            </ol>
+        </div>
+
+        <h2 class="sub-head">How to Fix Context Drift in Seconds</h2>
+        <ul>
+            <li>Click <strong>New Chat</strong> whenever you finish one topic and start another.</li>
+            <li>If a long project chat gets confused, repeat your key rule in your latest message.</li>
+        </ul>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · When Chats Get Long</span>
+            <span>Page 9 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 9 · Good Habit</div>
+        <h1 class="sec-title">When Should You Click "New Chat"?</h1>
+        <p>Keeping one giant chat thread open for days is the #1 beginner mistake. Compare these two habits:</p>
+
+        <table class="bw-table">
+            <thead>
+                <tr>
+                    <th style="width:50%;">One Messy Thread (Avoid)</th>
+                    <th style="width:50%;">Fresh Chat Per Topic (Better)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Morning: ask about photosynthesis.<br>Afternoon: ask for a birthday wish.<br>Evening: ask about cricket rules.</td>
+                    <td>Chat 1: Science homework.<br>Chat 2: Birthday message.<br>Chat 3: Weekend trip plan.</td>
+                </tr>
+                <tr>
+                    <td><strong>Problem:</strong> Old science or birthday words stay on the desk and confuse later replies.</td>
+                    <td><strong>Benefit:</strong> Clean desk every time, clearer replies, and easy to find old chats later.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="bw-tint">
+            <strong>Simple Rule:</strong> Stay in the <em>same</em> chat for follow-up edits on one task. Click <strong>New Chat</strong> as soon as you switch subjects.
+        </div>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · When to Click New Chat</span>
+            <span>Page 10 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 10 · Hands-On Chat Lab</div>
+        <h1 class="sec-title">How Context Steers the Output (3 Steps)</h1>
+        <p>In class today, we run a 3-step test on the exact same topic (rain) to watch how small clues steer which words the model predicts:</p>
+
+        <div class="bw-tint">
+            <div class="box-label">Step 1 · No Context (Fresh Chat)</div>
+            <p><strong>Prompt:</strong> <em>"Write 4 lines about rain."</em></p>
+            <p style="margin:0; font-size:9.5pt; color:#444444;"><strong>What happens:</strong> Because you gave no hint, the tool guesses a generic poetic or descriptive style.</p>
+        </div>
+
+        <div class="bw-tint">
+            <div class="box-label">Step 2 · Adding Audience &amp; Purpose (Another Fresh Chat)</div>
+            <p><strong>Prompt:</strong> <em>"I am preparing a short science note for Class 8. Write 4 lines explaining how rain forms."</em></p>
+            <p style="margin:0; font-size:9.5pt; color:#444444;"><strong>What happens:</strong> Words like "evaporation", "clouds", and "cooling" immediately become high-probability choices.</p>
+        </div>
+
+        <div class="bw-tint">
+            <div class="box-label">Step 3 · Using Chat Memory (Same Second Chat)</div>
+            <p><strong>Follow-up:</strong> <em>"Now rewrite that explanation as a short 4-line poem."</em></p>
+            <p style="margin:0; font-size:9.5pt; color:#444444;"><strong>What happens:</strong> It keeps the Class 8 science facts on the desk while changing the style into a poem.</p>
+        </div>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Context Steering Lab</span>
+            <span>Page 11 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 11 · Python Lab Concept</div>
+        <h1 class="sec-title">Python Dictionaries { } in Plain Words</h1>
+        <p>In today's Google Colab lab, we build a tiny 6-line next-word guesser. To store which words can follow another word, we use a Python <strong>dictionary</strong>.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 160" width="100%" height="146" xmlns="http://www.w3.org/2000/svg">
+                <rect x="30" y="25" width="150" height="50" rx="5" fill="#2B5B84"/>
+                <text x="105" y="47" text-anchor="middle" fill="#D9E8F5" font-size="11" font-weight="bold" font-family="Calibri, sans-serif">KEY (CURRENT WORD)</text>
+                <text x="105" y="65" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="bold" font-family="Consolas, monospace">"rain"</text>
+
+                <polygon class="anim-arrow" points="195,45 225,45 225,38 242,50 225,62 225,55 195,55" fill="#2B5B84"/>
+
+                <rect x="255" y="25" width="355" height="50" rx="5" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.5"/>
+                <text x="432" y="45" text-anchor="middle" fill="#255239" font-size="11" font-weight="bold" font-family="Calibri, sans-serif">VALUE (LIST OF POSSIBLE NEXT WORDS)</text>
+                <text x="432" y="65" text-anchor="middle" fill="#111111" font-size="14" font-family="Consolas, monospace">["falls", "helps", "stops"]</text>
+
+                <rect x="30" y="92" width="150" height="50" rx="5" fill="#C68B2C"/>
+                <text x="105" y="114" text-anchor="middle" fill="#FDF4E7" font-size="11" font-weight="bold" font-family="Calibri, sans-serif">KEY</text>
+                <text x="105" y="132" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="bold" font-family="Consolas, monospace">"falls"</text>
+
+                <polygon class="anim-arrow" points="195,112 225,112 225,105 242,117 225,129 225,122 195,122" fill="#C68B2C"/>
+
+                <rect x="255" y="92" width="355" height="50" rx="5" fill="#FDF4E7" stroke="#C68B2C" stroke-width="1.5"/>
+                <text x="432" y="112" text-anchor="middle" fill="#7D5413" font-size="11" font-weight="bold" font-family="Calibri, sans-serif">VALUE</text>
+                <text x="432" y="132" text-anchor="middle" fill="#111111" font-size="14" font-family="Consolas, monospace">["softly", "fast", "today"]</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.6: A Python dictionary pairs each key with its list of next-word choices.</div>
+        </div>
+
+        <h2 class="sub-head">Real-Life Analogy: A Contact List</h2>
+        <p>A dictionary in Python works just like your phone contacts: you look up a name (the <strong>key</strong>) to get the phone number (the <strong>value</strong>). Here, we look up a word to get its possible next words.</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Python Dictionaries</span>
+            <span>Page 12 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 12 · Python Lab Concept</div>
+        <h1 class="sec-title">How random.choice() &amp; Loops Work</h1>
+        <p>Once we have a list of possible next words, we use <code>random.choice(...)</code> to pick one randomly and a <code>for</code> loop to repeat that step 3 times.</p>
+
+        <div class="diagram-wrap">
+            <svg viewBox="0 0 640 155" width="100%" height="142" xmlns="http://www.w3.org/2000/svg">
+                <rect x="15" y="25" width="130" height="105" rx="6" fill="#EBF3F9" stroke="#2B5B84" stroke-width="1.6"/>
+                <text x="80" y="55" text-anchor="middle" fill="#1E3F5C" font-size="13.5" font-weight="bold" font-family="Georgia, serif">1. Start</text>
+                <text x="80" y="88" text-anchor="middle" fill="#111111" font-size="12.5" font-family="Consolas, monospace">word = "rain"</text>
+
+                <polygon class="anim-arrow" points="152,72 168,72 168,66 178,77 168,88 168,82 152,82" fill="#2B5B84"/>
+
+                <rect x="184" y="25" width="130" height="105" rx="6" fill="#EDF6F0" stroke="#3B7A57" stroke-width="1.6"/>
+                <text x="249" y="55" text-anchor="middle" fill="#255239" font-size="13.5" font-weight="bold" font-family="Georgia, serif">2. Print Word</text>
+                <text x="249" y="88" text-anchor="middle" fill="#111111" font-size="12" font-family="Calibri, sans-serif">Prints current word</text>
+                <text x="249" y="106" text-anchor="middle" fill="#444444" font-size="11.5" font-family="Calibri, sans-serif">with a space after it</text>
+
+                <polygon class="anim-arrow" points="321,72 337,72 337,66 347,77 337,88 337,82 321,82" fill="#3B7A57"/>
+
+                <rect x="353" y="25" width="135" height="105" rx="6" fill="#FDF4E7" stroke="#C68B2C" stroke-width="1.6"/>
+                <text x="420" y="55" text-anchor="middle" fill="#7D5413" font-size="13.5" font-weight="bold" font-family="Georgia, serif">3. Pick Next</text>
+                <text x="420" y="86" text-anchor="middle" fill="#111111" font-size="11.5" font-family="Consolas, monospace">random.choice(...)</text>
+                <text x="420" y="106" text-anchor="middle" fill="#444444" font-size="11.5" font-family="Calibri, sans-serif">picks 1 word from list</text>
+
+                <polygon class="anim-arrow" points="495,72 511,72 511,66 521,77 511,88 511,82 495,82" fill="#C68B2C"/>
+
+                <rect x="527" y="25" width="98" height="105" rx="6" fill="#F2F4F7" stroke="#444444" stroke-width="1.6"/>
+                <text x="576" y="55" text-anchor="middle" fill="#111111" font-size="13.5" font-weight="bold" font-family="Georgia, serif">4. Repeat</text>
+                <text x="576" y="88" text-anchor="middle" fill="#222222" font-size="12" font-family="Calibri, sans-serif">3 times total</text>
+            </svg>
+            <div class="diagram-cap">Figure 2.7: Repeating 3 times produces a 3-word phrase such as "rain falls softly".</div>
+        </div>
+
+        <p>Notice how closely this tiny loop mirrors Figure 2.2 on Page 4: print the current word, pick a likely next word, and repeat!</p>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · random.choice & Loops</span>
+            <span>Page 13 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 13 · Full Python Walkthrough</div>
+        <h1 class="sec-title">Line-by-Line Guide to Today's Code</h1>
+        <p>Type or paste these 6 lines into a Google Colab cell and run it 3 times:</p>
+
+        <pre class="bw-code">import random
+next_words = {"rain": ["falls", "helps", "stops"], "falls": ["softly", "fast", "today"]}
+word = "rain"
+for _ in range(3):
+    print(word, end=" ")
+    word = random.choice(next_words.get(word, ["now"]))</pre>
+
+        <h2 class="sub-head">What Each Line Does</h2>
+        <ol>
+            <li><code>import random</code> — Loads Python's built-in randomness tool so we can use <code>random.choice</code>.</li>
+            <li><code>next_words = {...}</code> — Creates our small word-choice dictionary.</li>
+            <li><code>word = "rain"</code> — Sets the starting word.</li>
+            <li><code>for _ in range(3):</code> — Repeats the two indented lines below it 3 times.</li>
+            <li><code>print(word, end=" ")</code> — Prints the word with a space instead of starting a new line each time.</li>
+            <li><code>word = random.choice(next_words.get(word, ["now"]))</code> — Looks up choices for <code>word</code>. If the word is not in the dictionary (like <code>"helps"</code>), <code>.get(..., ["now"])</code> safely returns <code>["now"]</code> instead of crashing.</li>
+        </ol>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Python Code Guide</span>
+            <span>Page 14 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 14 · Review</div>
+        <h1 class="sec-title">Day 2 Quick Glossary &amp; Summary</h1>
+
+        <table class="bw-table">
+            <thead>
+                <tr>
+                    <th style="width:28%;">Term</th>
+                    <th>Plain-English Meaning</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Next-Word Prediction</strong></td><td>Guessing the most likely word to follow the words written so far.</td></tr>
+                <tr><td><strong>Context Window</strong></td><td>The "working desk" of recent messages a chat tool re-reads before replying.</td></tr>
+                <tr><td><strong>Context Drift</strong></td><td>When a chat gets so long that early instructions slip off the working desk.</td></tr>
+                <tr><td><strong>New Chat</strong></td><td>Starting a fresh, clean working desk for a new topic.</td></tr>
+                <tr><td><strong>Dictionary { }</strong></td><td>A Python structure that stores pairs of keys and values.</td></tr>
+                <tr><td><strong>random.choice()</strong></td><td>A Python command that picks one item randomly from a list.</td></tr>
+            </tbody>
+        </table>
+
+        <h2 class="sub-head">Three Main Takeaways From Day 2</h2>
+        <ol>
+            <li>Language tools build sentences one word at a time by guessing what fits next.</li>
+            <li>Small randomness is why asking the same question twice gives slightly different wording.</li>
+            <li>Chat memory has a limit—click <strong>New Chat</strong> whenever you switch topics.</li>
+        </ol>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Glossary & Summary</span>
+            <span>Page 15 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 15 · Homework &amp; Practice</div>
+        <h1 class="sec-title">Day 2 Assignment: Questions &amp; Context Test</h1>
+        <p>Complete Parts A and B below before Day 3 (14 Dec).</p>
+
+        <h2 class="sub-head">Part A: Short Questions (Write 1–2 Sentences Each)</h2>
+        <ol>
+            <li>Why does asking a chatbot the exact same question twice often produce slightly different sentences?</li>
+            <div class="write-line"></div>
+            <div class="write-line"></div>
+            <li>Explain what "context window" means using the working desk analogy.</li>
+            <div class="write-line"></div>
+            <div class="write-line"></div>
+            <li>When should you stay in the same chat thread, and when should you click "New Chat"?</li>
+            <div class="write-line"></div>
+            <div class="write-line"></div>
+        </ol>
+
+        <h2 class="sub-head">Part B: Chat Context Test</h2>
+        <ol start="4">
+            <li>Open a fresh chat and type: <em>"Write 3 lines about cricket."</em> Then open a <strong>second</strong> fresh chat and type: <em>"Explain cricket rules simply for a 9-year-old in 3 lines."</em> Write down how the two replies differed.</li>
+        </ol>
+        <div class="write-line"></div>
+        <div class="write-line"></div>
+        <div class="write-line"></div>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Assignment (Parts A & B)</span>
+            <span>Page 16 of 17</span>
+        </div>
+    </div>
+    
+    <div class="page">
+        <div class="page-body">
+            
+        <div class="kicker">Section 16 · Google Colab Coding Practice</div>
+        <h1 class="sec-title">Day 2 Coding Assignment (6 Python Tasks)</h1>
+        <p>Open <strong>colab.research.google.com</strong>, start a New Notebook, and try all six short exercises below using dictionaries, lists, loops, and <code>random.choice()</code>.</p>
+
+        <div class="bw-tint">
+            <p><strong>Task 1 · Expand the Word Choices:</strong> In our Day 2 script, add two more words to <code>"rain"</code> (<code>"cools"</code> and <code>"pours"</code>) and add a new key <code>"stops": ["soon", "suddenly", "slowly"]</code>.</p>
+            <p style="margin-bottom:0;"><strong>Task 2 · Longer Phrase Loop:</strong> Change <code>for _ in range(3):</code> to <code>for _ in range(5):</code>. Run it 3 times and notice what prints once a word has no dictionary entry.</p>
+        </div>
+
+        <div class="bw-tint">
+            <p><strong>Task 3 · User-Chosen Starting Word:</strong> Replace <code>word = "rain"</code> with <code>word = input("Start word (rain/falls): ").lower().strip()</code> so the user picks where the phrase begins.</p>
+            <p style="margin-bottom:0;"><strong>Task 4 · Your Own Topic Dictionary:</strong> Create a brand-new dictionary about food or school (for example, <code>{"tea": ["is", "tastes"], "is": ["hot", "sweet", "fresh"]}</code>) and run the 3-step loop on it.</p>
+        </div>
+
+        <div class="bw-tint">
+            <p><strong>Task 5 · Custom Fallback Word:</strong> Change <code>next_words.get(word, ["now"])</code> to use <code>["..."]</code> instead of <code>["now"]</code>, and test what prints when the chain runs out of choices.</p>
+            <p style="margin-bottom:0;"><strong>Task 6 · Print All Choices First:</strong> Before the <code>for</code> loop starts, add <code>print("Choices after rain:", next_words["rain"])</code> so you can see all possible paths before Python picks one randomly.</p>
+        </div>
+
+        <div class="bw-box" style="margin-top:auto; margin-bottom:0;">
+            <strong>Bring to Day 3:</strong> One example of a vague 4-word prompt you tried and how adding who it was for improved it.
+        </div>
+    
+        </div>
+        <div class="page-footer">
+            <span>AICT GenAi · Day 2 Study Notes · Coding Assignment</span>
+            <span>Page 17 of 17</span>
+        </div>
+    </div>
+    
+</body>
+</html>
